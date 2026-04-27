@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tasko — To-Do List</title>
+
+  <!-- Google Fonts: Fraunces (display) + DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       CSS CUSTOM PROPERTIES — LIGHT & DARK THEMES
+    ═══════════════════════════════════════════════ */
+    :root {
+      --bg:        #F5F0EB;
+      --surface:   #FFFFFF;
+      --surface2:  #F0EBE4;
+      --border:    #E2D9CE;
+      --text:      #2C2416;
+      --text-muted:#9A8E80;
+      --accent:    #D4622A;
+      --accent-lt: #F9EAE1;
+      --green:     #4A9E6B;
+      --green-lt:  #E2F4EB;
+      --radius:    14px;
+      --shadow:    0 4px 24px rgba(0,0,0,.08);
+      --transition:0.22s cubic-bezier(.4,0,.2,1);
+    }
+    [data-theme="dark"] {
+      --bg:        #18130E;
+      --surface:   #241C14;
+      --surface2:  #2E2318;
+      --border:    #3D3025;
+      --text:      #F0E8DC;
+      --text-muted:#7A6E60;
+      --accent:    #E8784A;
+      --accent-lt: #2E1C10;
+      --green:     #5AB87C;
+      --green-lt:  #0F2419;
+      --shadow:    0 4px 24px rgba(0,0,0,.35);
+    }
+
+    /* ═══════════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 80px;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ═══════════════════════════════════════════════
+       HEADER
+    ═══════════════════════════════════════════════ */
+    header {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .logo {
+      font-family: 'Fraunces', serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -1px;
+      color: var(--text);
+    }
+    .logo em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .tagline {
+      font-size: .78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 500;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    /* ═══════════════════════════════════════════════
+       DARK MODE TOGGLE
+    ═══════════════════════════════════════════════ */
+    #theme-toggle {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      width: 52px;
+      height: 28px;
+      cursor: pointer;
+      position: relative;
+      transition: background var(--transition);
+      flex-shrink: 0;
+    }
+    #theme-toggle::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      background: var(--accent);
+      border-radius: 50%;
+      top: 3px; left: 3px;
+      transition: transform var(--transition), background var(--transition);
+    }
+    [data-theme="dark"] #theme-toggle::after {
+      transform: translateX(24px);
+    }
+    #theme-toggle .icon-sun,
+    #theme-toggle .icon-moon {
+      position: absolute;
+      font-size: 11px;
+      top: 50%; transform: translateY(-50%);
+    }
+    #theme-toggle .icon-sun  { right: 7px; }
+    #theme-toggle .icon-moon { left: 7px; }
+
+    /* ═══════════════════════════════════════════════
+       MAIN CARD
+    ═══════════════════════════════════════════════ */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: background var(--transition), box-shadow var(--transition);
+    }
+
+    /* ═══════════════════════════════════════════════
+       INPUT ROW
+    ═══════════════════════════════════════════════ */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      padding: 22px 22px 18px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    #task-input {
+      flex: 1;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1.5px solid transparent;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    #task-input::placeholder { color: var(--text-muted); }
+    #task-input:focus { border-color: var(--accent); }
+
+    #add-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 12px 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background var(--transition), transform .1s;
+      flex-shrink: 0;
+    }
+    #add-btn:hover  { background: #c45520; }
+    #add-btn:active { transform: scale(.96); }
+
+    /* ═══════════════════════════════════════════════
+       FILTER BAR
+    ═══════════════════════════════════════════════ */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .filters {
+      display: flex;
+      gap: 4px;
+    }
+    .filter-btn {
+      background: none;
+      border: 1.5px solid transparent;
+      border-radius: 50px;
+      padding: 5px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .83rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .filter-btn:hover          { color: var(--text); }
+    .filter-btn.active {
+      background: var(--accent-lt);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #clear-all {
+      background: none;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .83rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: color var(--transition), background var(--transition);
+    }
+    #clear-all:hover {
+      color: #c0392b;
+      background: #fef0f0;
+    }
+    [data-theme="dark"] #clear-all:hover { background: #2e0f0f; }
+
+    /* ═══════════════════════════════════════════════
+       TASK LIST
+    ═══════════════════════════════════════════════ */
+    #task-list {
+      list-style: none;
+      min-height: 60px;
+      padding: 8px 0;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+      color: var(--text-muted);
+      gap: 10px;
+    }
+    .empty-state .empty-icon { font-size: 2.4rem; }
+    .empty-state p { font-size: .9rem; font-weight: 500; }
+
+    /* ── Individual task item ── */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      /* Slide-in animation on add */
+      animation: slideIn .28s cubic-bezier(.4,0,.2,1) both;
+      transition: background var(--transition), opacity var(--transition);
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-item:hover { background: var(--surface2); }
+
+    /* Slide-in keyframe */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    /* Slide-out keyframe (added via JS) */
+    .task-item.removing {
+      animation: slideOut .24s cubic-bezier(.4,0,.2,1) forwards;
+    }
+    @keyframes slideOut {
+      to { opacity: 0; transform: translateX(20px); max-height: 0; padding: 0 22px; }
+    }
+
+    /* Custom checkbox */
+    .task-check {
+      appearance: none;
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-content: center;
+      transition: all var(--transition);
+    }
+    .task-check:checked {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .task-check:checked::after {
+      content: '';
+      width: 5px; height: 9px;
+      border: 2px solid #fff;
+      border-top: none; border-left: none;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    /* Task label — doubles as edit input */
+    .task-label {
+      flex: 1;
+      font-size: .95rem;
+      color: var(--text);
+      cursor: pointer;
+      word-break: break-word;
+      line-height: 1.4;
+      border-radius: 6px;
+      padding: 2px 4px;
+      transition: color var(--transition), text-decoration var(--transition);
+    }
+    .task-item.done .task-label {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    /* Edit mode */
+    .task-label[contenteditable="true"] {
+      outline: 1.5px solid var(--accent);
+      padding: 2px 8px;
+      background: var(--accent-lt);
+      cursor: text;
+      border-radius: 6px;
+    }
+
+    /* Edit & Delete buttons */
+    .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .task-btn {
+      background: none;
+      border: none;
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: grid;
+      place-content: center;
+      color: var(--text-muted);
+      transition: background var(--transition), color var(--transition);
+    }
+    .task-btn.edit:hover  { background: var(--accent-lt); color: var(--accent); }
+    .task-btn.del:hover   { background: #fef0f0; color: #c0392b; }
+    [data-theme="dark"] .task-btn.del:hover { background: #2e0f0f; }
+
+    /* ═══════════════════════════════════════════════
+       FOOTER (task count)
+    ═══════════════════════════════════════════════ */
+    .card-footer {
+      padding: 14px 22px;
+      border-top: 1.5px solid var(--border);
+      font-size: .83rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    #task-count { color: var(--accent); font-weight: 600; }
+
+    /* ═══════════════════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════════════════ */
+    @media (max-width: 480px) {
+      body { padding: 28px 12px 60px; }
+      .logo { font-size: 2rem; }
+      .input-row { padding: 16px 14px 14px; }
+      .filter-bar { padding: 10px 14px; flex-wrap: wrap; }
+      .task-item { padding: 12px 14px; }
+      .card-footer { padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ════════ HEADER ════════ -->
+  <header>
+    <div>
+      <div class="logo">Task<em>o</em></div>
+      <div class="tagline">Your daily focus list</div>
+    </div>
+    <!-- Dark mode toggle -->
+    <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <span class="icon-moon">🌙</span>
+      <span class="icon-sun">☀️</span>
+    </button>
+  </header>
+
+  <!-- ════════ MAIN CARD ════════ -->
+  <div class="card">
+
+    <!-- Input row -->
+    <div class="input-row">
+      <input id="task-input" type="text" placeholder="What needs to be done?" maxlength="200" autocomplete="off" />
+      <button id="add-btn">＋ Add</button>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="pending">Pending</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+      </div>
+      <button id="clear-all">Clear all</button>
+    </div>
+
+    <!-- Task list rendered by JS -->
+    <ul id="task-list"></ul>
+
+    <!-- Footer count -->
+    <div class="card-footer">
+      <span id="task-count">0</span> task(s) left
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════
+       STATE & PERSISTENCE
+    ═══════════════════════════════════════════════ */
+    // Load tasks from localStorage (or start empty)
+    let tasks  = JSON.parse(localStorage.getItem('tasko-tasks') || '[]');
+    let filter = 'all'; // 'all' | 'pending' | 'completed'
+
+    // Persist tasks to localStorage
+    function save() {
+      localStorage.setItem('tasko-tasks', JSON.stringify(tasks));
+    }
+
+    /* ═══════════════════════════════════════════════
+       THEME (DARK MODE)
+    ═══════════════════════════════════════════════ */
+    const html = document.documentElement;
+    // Load saved theme or detect system preference
+    const savedTheme = localStorage.getItem('tasko-theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    html.setAttribute('data-theme', savedTheme);
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('tasko-theme', next);
+    });
+
+    /* ═══════════════════════════════════════════════
+       RENDER
+    ═══════════════════════════════════════════════ */
+    function render() {
+      const list = document.getElementById('task-list');
+      list.innerHTML = '';
+
+      // Filter tasks based on current filter
+      const visible = tasks.filter(t => {
+        if (filter === 'pending')   return !t.done;
+        if (filter === 'completed') return  t.done;
+        return true;
+      });
+
+      // Show empty state if no tasks match
+      if (visible.length === 0) {
+        list.innerHTML = `
+          <li class="empty-state">
+            <div class="empty-icon">${filter === 'completed' ? '🎉' : '📋'}</div>
+            <p>${filter === 'completed' ? 'No completed tasks yet!' :
+                 filter === 'pending'   ? 'No pending tasks — great job!' :
+                                          'Add a task to get started.'}</p>
+          </li>`;
+      } else {
+        // Render each visible task as a <li>
+        visible.forEach(task => {
+          const li = document.createElement('li');
+          li.className = `task-item${task.done ? ' done' : ''}`;
+          li.dataset.id = task.id;
+
+          li.innerHTML = `
+            <!-- Checkbox toggles completion -->
+            <input type="checkbox" class="task-check" ${task.done ? 'checked' : ''}
+              aria-label="Mark complete" />
+
+            <!-- Label — click to edit inline -->
+            <span class="task-label" title="Double-click to edit">${escHtml(task.text)}</span>
+
+            <div class="task-actions">
+              <!-- Edit button -->
+              <button class="task-btn edit" title="Edit task" aria-label="Edit">✏️</button>
+              <!-- Delete button -->
+              <button class="task-btn del"  title="Delete task" aria-label="Delete">🗑️</button>
+            </div>`;
+
+          list.appendChild(li);
+        });
+      }
+
+      // Update pending count in footer
+      const pending = tasks.filter(t => !t.done).length;
+      document.getElementById('task-count').textContent = pending;
+    }
+
+    /* ═══════════════════════════════════════════════
+       HELPERS
+    ═══════════════════════════════════════════════ */
+    // Escape HTML to prevent XSS
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // Generate a simple unique ID
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+    /* ═══════════════════════════════════════════════
+       ADD TASK
+    ═══════════════════════════════════════════════ */
+    function addTask() {
+      const input = document.getElementById('task-input');
+      const text  = input.value.trim();
+      if (!text) {
+        input.focus();
+        return;
+      }
+      tasks.unshift({ id: uid(), text, done: false }); // prepend so new tasks appear first
+      save();
+      render();
+      input.value = '';
+      input.focus();
+    }
+
+    document.getElementById('add-btn').addEventListener('click', addTask);
+    // Allow pressing Enter to add
+    document.getElementById('task-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    /* ═══════════════════════════════════════════════
+       LIST INTERACTIONS (event delegation)
+       One listener on the <ul> handles all task events.
+    ═══════════════════════════════════════════════ */
+    document.getElementById('task-list').addEventListener('click', e => {
+      const li = e.target.closest('.task-item');
+      if (!li) return;
+      const id = li.dataset.id;
+
+      // ── Toggle completion via checkbox ──
+      if (e.target.classList.contains('task-check')) {
+        const task = tasks.find(t => t.id === id);
+        if (task) { task.done = e.target.checked; save(); render(); }
+        return;
+      }
+
+      // ── Delete button ──
+      if (e.target.closest('.task-btn.del')) {
+        // Add removing class for slide-out animation, then delete
+        li.classList.add('removing');
+        li.addEventListener('animationend', () => {
+          tasks = tasks.filter(t => t.id !== id);
+          save();
+          render();
+        }, { once: true });
+        return;
+      }
+
+      // ── Edit button ──
+      if (e.target.closest('.task-btn.edit')) {
+        startEdit(li, id);
+        return;
+      }
+    });
+
+    /* ═══════════════════════════════════════════════
+       INLINE EDIT
+    ═══════════════════════════════════════════════ */
+    function startEdit(li, id) {
+      const label = li.querySelector('.task-label');
+      const task  = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      // Make label editable
+      label.contentEditable = 'true';
+      label.focus();
+      // Move cursor to end
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      range.collapse(false);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+
+      // Commit edit on blur or Enter
+      function commit() {
+        label.contentEditable = 'false';
+        const newText = label.textContent.trim();
+        if (newText) { task.text = newText; save(); }
+        render();
+      }
+      label.addEventListener('blur',    commit, { once: true });
+      label.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); label.blur(); }
+        if (e.key === 'Escape') { label.textContent = task.text; label.blur(); }
+      });
+    }
+
+    /* ═══════════════════════════════════════════════
+       FILTER BUTTONS
+    ═══════════════════════════════════════════════ */
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    /* ═══════════════════════════════════════════════
+       CLEAR ALL
+    ═══════════════════════════════════════════════ */
+    document.getElementById('clear-all').addEventListener('click', () => {
+      if (tasks.length === 0) return;
+      if (!confirm('Remove all tasks? This cannot be undone.')) return;
+      tasks = [];
+      save();
+      render();
+    });
+
+    /* ═══════════════════════════════════════════════
+       INITIAL RENDER
+    ═══════════════════════════════════════════════ */
+    render();
+  </script>
+</body>
+</html>
